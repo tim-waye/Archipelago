@@ -1,6 +1,10 @@
 {
 	"game": "Yakuza Gaiden",
 	"minimum_ap_version": "0.6.7",
+<<<<<<< HEAD
 	"world_version": "0.8.1",
+=======
+	"world_version": "1.0.0",
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
 	"authors": ["Zorasknight"]
 }

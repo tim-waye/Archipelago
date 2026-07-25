@@ -1,4 +1,5 @@
 import csv
+<<<<<<< HEAD
 import io
 import os
 import zipfile
@@ -11,6 +12,13 @@ import Utils
 import yaml
 
 from worlds.Files import APPlayerContainer
+=======
+import os
+from typing import TYPE_CHECKING
+
+import orjson
+import pkgutil
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
 
 
 if TYPE_CHECKING:
@@ -18,18 +26,29 @@ if TYPE_CHECKING:
 
 
 def load_json_data(data_name: str):
+<<<<<<< HEAD
     return orjson.loads( pkgutil.get_data(__name__, "data/" + data_name).decode("utf-8-sig") )
+=======
+    return orjson.loads(
+        pkgutil.get_data(__name__, "data/" + data_name).decode("utf-8-sig")
+    )
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
 
 
 ITEMS = load_json_data("items.json")
 LOCATIONS = load_json_data("locations.json")
 
 
+<<<<<<< HEAD
+=======
+# Lookup item metadata by Archipelago item name
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
 ITEM_NAME_TO_DATA = {
     item["label"]: item
     for item in ITEMS.values()
 }
 
+<<<<<<< HEAD
 OPTION_EXPORT_MAP = {
     "randomize_enemy_stats": "randomize_enemy_stats",
     "intro_skip": "intro_skip",
@@ -91,12 +110,17 @@ OPTION_EXPORT_MAP = {
     "special_risk": "special_risk"
 }
 
+=======
+
+# Lookup location metadata by Archipelago location name
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
 LOCATION_NAME_TO_DATA = {
     location["label"]: location
     for location in LOCATIONS.values()
 }
 
 
+<<<<<<< HEAD
 LOCATION_ID_TO_DATA = {
     location["id"]: location
     for location in LOCATIONS.values()
@@ -397,3 +421,72 @@ def generate_output(world: "YakuzaGaiden", output_directory: str) -> None:
     mod.write()
 
     print( f"Wrote Yakuza Gaiden patch zip for player { world.player }" )
+=======
+def generate_output(world: "YakuzaGaiden", output_directory: str) -> None:
+    file_path = os.path.join(
+        output_directory,
+        f"{world.multiworld.get_out_file_name_base(world.player)}.csv"
+    )
+
+    with open(file_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+
+        writer.writerow([
+            "file_name",
+            "table_name",
+            "row_id",
+            "column_id",
+            "item_id",
+            "item_name",
+            "purchase_price",
+            "purchase_points",
+        ])
+
+        for location in world.get_locations():
+
+            # Skip events / empty locations
+            if location.address is None:
+                continue
+
+            if location.item is None:
+                continue
+
+            # Get extracted location metadata
+            location_data = LOCATION_NAME_TO_DATA.get(location.name)
+
+            if location_data is None:
+                continue
+
+            row = [
+                location_data["source"],
+                location_data["location"],
+                int(location_data["slot"]),
+                "replacement_item_id",
+            ]
+
+            item = location.item
+
+            # Native YakuzaGaiden item
+            if item.player == world.player:
+                item_data = ITEM_NAME_TO_DATA[item.name]
+
+                row.extend([
+                    int(item_data["item_id"]),
+                    "",
+                    int(item_data.get("purchase_price") or 0),
+                    int(item_data.get("purchase_points") or 0),
+                ])
+
+            # Cross-world item
+            else:
+                row.extend([
+                    "",
+                    item.name,
+                    "",
+                    "",
+                ])
+
+            writer.writerow(row)
+
+    print(f"Wrote patch data to {file_path}")
+>>>>>>> da8f9059 (first ap implementation for yak gaiden)
