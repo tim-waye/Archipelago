@@ -36,11 +36,11 @@ class Certainty(StrEnum):
     """How strong a claim a path membership supports."""
     Necessary = "necessary"        # required under every route — removing it breaks the endpoint
     Route = "route"                # on the cheapest route; the player may find another way
-    BulkCluster = "bulk_cluster"   # reaching the cheapest copies of an N-of-M gate
+    CollectibleCluster = "collectible_cluster"   # reaching the cheapest copies of an N-of-M gate
 
 # Explicit because StrEnum orders alphabetically, which would rank BulkCluster strongest.
 CERTAINTY_RANK: Dict[Certainty, int] = {
-    Certainty.BulkCluster: 0,
+    Certainty.CollectibleCluster: 0,
     Certainty.Route: 1,
     Certainty.Necessary: 2,
 }

@@ -5,7 +5,7 @@ class DonkeyKong64(GameProfile):
 
     prefer_loc_over_region = True
 
-    bulk_items = {"Golden Banana", "Banana Medal", "Banana Fairy", "Battle Crown"}
+    collectibles = {"Golden Banana", "Banana Medal", "Banana Fairy", "Battle Crown"}
 
     display_names = {
         "Event, KRoolDefeated": "K. Rool Defeated",

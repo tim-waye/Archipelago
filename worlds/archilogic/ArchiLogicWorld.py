@@ -34,7 +34,7 @@ class ArchiLogicWorld(World):
                 f"ArchiLogic supports only one slot per multiworld. Please remove extra ArchiLogic yaml")
 
     # TODO make these overrideable from options in the yaml. Per game preferably
-    bulk_item_threshold = 6
+    collectible_threshold = 6
     locks_too_much_threshold = 50
 
     # Debug artifacts, written under the user's Archipelago folder. All off unless
@@ -74,17 +74,17 @@ class ArchiLogicWorld(World):
     # for the same one path. Indistinguishable from WOTH hints and loses the extra info of path hints.
     expand_single_endpoints = True
 
-    # Any item that has multiple copies with the same name, but not enough to be considered bulk, is treated as
+    # Any item that has multiple copies with the same name, but not enough to be considered collectibles, is treated as
     # ineligible for path hints. This is because they are prone to creating either/or situations where we can't say for
     # certain which copies of the item are strictly required for completing the path. There could be some more complex
     # handling done here, but for now I'm just going to sidestep the issue until a later update.
     filter_multi_copy_items = True
 
-    # Bulk items are excluded from being hint subjects on the same either/or grounds, just at a
+    # Collectible items are excluded from being hint subjects on the same either/or grounds, just at a
     # larger scale. Turning this off treats them exactly like any other multi-copy item: the route's
-    # cheapest copies get named instead of the item. bulk_item_threshold keeps a job either way —
+    # cheapest copies get named instead of the item. collectible_threshold keeps a job either way —
     # above it, only the single earliest copy is named rather than every copy the route needs.
-    filter_bulk_items = False
+    filter_collectibles = False
 
     # If any items are forced early either within one game or the whole multiworld, exclude them from the paths
     # These items are most likely forced early because they lock a large proportion of some game's locations. If one
@@ -153,7 +153,7 @@ class ArchiLogicWorld(World):
             "hints": [hint.to_slot_data() for hint in self.selected_hints],
             "locations": self.location_graph,
             "starting_items": self.starting_items,
-            "bulk_item_threshold": self.bulk_item_threshold,
+            "collectible_threshold": self.collectible_threshold,
             "location_counts": self.location_counts,
             "endpoints": self.endpoints,
             "hint_economy": {
@@ -685,7 +685,7 @@ class ArchiLogicWorld(World):
         admitted: Set[Tuple[str, int]] = set()
 
         def is_path_member(item, count, exempt: bool = False) -> bool:
-            """Structurally a dependency of this route. Traversal is separate again — bulk gates
+            """Structurally a dependency of this route. Traversal is separate again — collectibles gates
             are walked through without being members. `exempt` waives the N-of-M refusal for a
             collectible on its own endpoint, where the count is already stated in the name."""
             def refuse(reason):
@@ -704,7 +704,7 @@ class ArchiLogicWorld(World):
 
         def is_hintable(item, record: bool = True) -> bool:
             """Eligible to be the subject of a hint. Presupposes membership. Count-independent,
-            since the bulk gate keys off the total rather than what this route needs."""
+            since the collectibles gate keys off the total rather than what this route needs."""
             def refuse(reason):
                 if record:
                     refusals[(item.name, item.player)].add(reason)
@@ -720,8 +720,8 @@ class ArchiLogicWorld(World):
                 return refuse("forced_early")
             if profile_for(canon.game).item_is_excluded(multiworld, canon.name):
                 return refuse("profile_excluded")
-            if cls.filter_bulk_items and total > cls.bulk_item_threshold:
-                return refuse(f"bulk ({total} copies > {cls.bulk_item_threshold})")
+            if cls.filter_collectibles and total > cls.collectible_threshold:
+                return refuse(f"collectibles ({total} copies > {cls.collectible_threshold})")
             if locks_too_much(canon):
                 return refuse("locks_too_much")
             if record:
@@ -851,7 +851,7 @@ class ArchiLogicWorld(World):
 
             reqs_for_goal = {i for i in deep_state_cache
                              if (i.is_event or not locks_too_much(i)) and not is_forced_early(i)
-                             and item_counts[(i.name, i.player)] <= cls.bulk_item_threshold}
+                             and item_counts[(i.name, i.player)] <= cls.collectible_threshold}
 
             if not reqs_for_goal:
                 # Everything got filtered — better to report the raw set than nothing.
@@ -964,7 +964,7 @@ class ArchiLogicWorld(World):
 
                         # How many this route needs, not how many exist in the seed. The two
                         # disagree exactly where it matters: Jigsaw needs 37 of 37 pieces,
-                        # which the seed-copy count reads as unnameable bulk.
+                        # which the seed-copy count reads as unnameable collectibles.
                         needed = gates.get(req, 1)
                         if needed > 1:
                             deeper.add(collectible_endpoint(req, needed))
@@ -1138,9 +1138,9 @@ class ArchiLogicWorld(World):
                         # playthrough uses — a player can satisfy the gate from any of them.
                         total = item_counts[(item.name, item.player)]
                         if 1 < total and count < total:
-                            certainty = Certainty.BulkCluster
+                            certainty = Certainty.CollectibleCluster
 
-                        # Expansion is gated, not filtered. Walking every copy of a bulk item
+                        # Expansion is gated, not filtered. Walking every copy of a collectibles item
                         # collapses every path to the whole required pool — measured at 146 of
                         # 157 items, identical for all 13 endpoints in the test seed. Walking the
                         # cheapest `count` copies instead stays bounded (+3 to +27 items) and
@@ -1162,7 +1162,7 @@ class ArchiLogicWorld(World):
                             # Registered per holder, outside the first-arrival branch: a later
                             # arrival needing more copies brings more holders with it.
                             if is_hintable(item):
-                                named = (holders if total <= cls.bulk_item_threshold
+                                named = (holders if total <= cls.collectible_threshold
                                          else holders[:1])
                                 for holder in named:
                                     items_to_paths.setdefault(holder, set()).add(endpoint)
@@ -1300,8 +1300,8 @@ class ArchiLogicWorld(World):
             dump["_flags"] = {name: getattr(cls, name) for name in
                               ("filter_events", "filter_empty_paths", "filter_other_endpoints",
                                "expand_single_endpoints", "filter_multi_copy_items",
-                               "filter_bulk_items", "filter_forced_early", "filter_locks_too_much")}
-            dump["_thresholds"] = {"bulk_item_threshold": cls.bulk_item_threshold,
+                               "filter_collectibles", "filter_forced_early", "filter_locks_too_much")}
+            dump["_thresholds"] = {"collectible_threshold": cls.collectible_threshold,
                                    "locks_too_much_threshold": cls.locks_too_much_threshold}
             dump["_pathless_endpoints"] = {
                 str(p): {ep.name: sorted(g.name for g in gates) for ep, gates in eps.items()}
